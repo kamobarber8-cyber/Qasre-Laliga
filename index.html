@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qasre League</title>
+<style>
+body{margin:0;background:#121218;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+header{background:#b71c3c;padding:18px;font-size:24px;font-weight:700}
+nav{display:flex;gap:6px;padding:10px}
+button{flex:1;padding:12px;border:0;border-radius:10px;background:#262633;color:#fff;font-size:15px}
+button.on{background:#b71c3c}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:12px 3px;border-bottom:1px solid #2c2c3a}
+th{color:#bbb;font-weight:400}
+#status{color:#aaa;font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<header>Qasre League</header>
+<nav><button data-t="0" class="on">ڕیزبەندی</button><button data-t="1">گۆڵکاران</button><button data-t="2">یارییەکان</button></nav>
+<table id="table"></table>
+<div id="status">بار دەبێت...</div>
+<script>
+const URL_ = "https://qasre-league-default-rtdb.europe-west1.firebasedatabase.app/league.json";
+let data = {}, tab = 0;
+const list = x => Object.values(x || {}).filter(v => v !== null);
+
+function row(cells, tag) {
+  const tr = document.createElement("tr");
+  for (const c of cells) {
+    const td = document.createElement(tag || "td");
+    td.textContent = c;
+    tr.appendChild(td);
+  }
+  document.getElementById("table").appendChild(tr);
+}
+
+function draw() {
+  document.getElementById("table").textContent = "";
+  const teams = list(data.teams), matches = list(data.matches), scorers = list(data.scorers);
+  if (tab === 0) {
+    const rows = teams.map(n => ({n, p:0, w:0, d:0, l:0, f:0, a:0}));
+    for (const m of matches) {
+      for (const [name, mine, theirs] of [[m.a, m.x, m.y], [m.b, m.y, m.x]]) {
+        const t = rows.find(r => r.n === name);
+        if (!t) continue;
+        t.p++; t.f += mine; t.a += theirs;
+        if (mine > theirs) t.w++; else if (mine === theirs) t.d++; else t.l++;
+      }
+    }
+    const pts = t => t.w * 3 + t.d, gd = t => t.f - t.a;
+    rows.sort((x, y) => pts(y) - pts(x) || gd(y) - gd(x) || y.f - x.f || x.n.localeCompare(y.n));
+    row(["#", "تیپ", "یاری", "بردنەوە", "یەکسان", "دۆڕان", "گۆڵ±", "خاڵ"], "th");
+    rows.forEach((t, i) => row([i + 1, t.n, t.p, t.w, t.d, t.l, (gd(t) > 0 ? "+" : "") + gd(t), pts(t)]));
+  } else if (tab === 1) {
+    row(["#", "یاریزان", "تیپ", "گۆڵ"], "th");
+    scorers.sort((x, y) => y.g - x.g).forEach((s, i) => row([i + 1, s.n, s.t, s.g]));
+  } else {
+    row(["تیپ", "ئەنجام", "تیپ"], "th");
+    matches.slice().reverse().forEach(m => row([m.a, "\u2066" + m.y + " - " + m.x + "\u2069", m.b]));
+  }
+}
+
+async function load() {
+  const status = document.getElementById("status");
+  try {
+    const answer = await fetch(URL_, {cache: "no-store"});
+    if (!answer.ok) throw 0;
+    data = await answer.json() || {};
+    draw();
+    status.textContent = list(data.teams).length ? "" : "هێشتا هیچ تیپێک تۆمار نەکراوە";
+  } catch (e) {
+    status.textContent = "پەیوەندی نییە، دووبارە تاقی بکەرەوە";
+  }
+}
+
+document.querySelectorAll("button").forEach(b => b.onclick = () => {
+  tab = Number(b.dataset.t);
+  document.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  draw();
+});
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
