@@ -68,8 +68,8 @@ function draw() {
     row(["#", "تیپ", "یاری", "بردنەوە", "یەکسان", "دۆڕان", "گۆڵ±", "خاڵ"], "th");
     rows.forEach((t, i) => row([i + 1, t.n, t.p, t.w, t.d, t.l, "\u2066" + (gd(t) > 0 ? "+" : "") + gd(t) + "\u2069", pts(t)]));
   } else if (tab === 1) {
-    row(["#", "یاریزان", "تیپ", "گۆڵ"], "th");
-    scorers.sort((x, y) => y.g - x.g).forEach((s, i) => row([i + 1, s.n, s.t, s.g]));
+    row(["#", "یاریزان", "تیپ", "گۆڵ", "ئەسیست"], "th");
+    scorers.sort((x, y) => y.g - x.g || (y.s || 0) - (x.s || 0)).forEach((s, i) => row([i + 1, s.n, s.t, s.g, s.s || 0]));
   } else if (tab === 3) {
     let goals = 0; const scored = {};
     for (const m of matches) { goals += m.x + m.y; scored[m.a] = (scored[m.a] || 0) + m.x; scored[m.b] = (scored[m.b] || 0) + m.y; }
@@ -77,6 +77,8 @@ function draw() {
     const top = scorers.slice().sort((a, b) => b.g - a.g)[0];
     row(["ژمارەی تیپەکان", teams.length]); row(["ژمارەی یارییەکان", matches.length]); row(["کۆی گۆڵەکان", goals]);
     row(["بەهێزترین هێرش", best || "-"]); row(["باشترین گۆڵکار", top ? top.n + " (" + top.g + ")" : "-"]);
+    const helper = scorers.filter(p => p.s > 0).sort((a, b) => b.s - a.s)[0];
+    row(["زۆرترین ئەسیست", helper ? helper.n + " (" + helper.s + ")" : "-"]);
   } else {
     row(["تیپ", "ئەنجام", "تیپ"], "th");
     matches.slice().reverse().forEach(m => row([m.a, "\u2066" + m.y + " - " + m.x + "\u2069", m.b]));
